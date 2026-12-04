@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Órdenes de Trabajo')}">
+    <title>Órdenes de trabajo - MelaminaStock</title>
+</head>
+<body data-section="ordenes">
+
+    <!-- Barra de navegación -->
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+
+    <!-- Contenedor principal -->
+    <main class="container my-4">
+
+        <!-- Mensajes de feedback -->
+        <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${mensajeExito}">Operación realizada con éxito.</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span th:text="${mensajeError}">Ocurrió un error.</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Alerta de validaciones -->
+        <div th:if="${hayErrores}" class="alert alert-danger shadow-sm alert-dismissible fade show" role="alert">
+            <i class="bi bi-x-circle-fill me-2"></i>
+            <strong>Error de validación:</strong> Por favor revise los campos señalados en rojo en el formulario.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Encabezado y botón para nueva orden -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h1 class="page-title">Órdenes de trabajo</h1>
+                <p class="text-muted mb-0">Solo las órdenes <strong>en proceso</strong> aceptan salidas de material y retazos.</p>
+            </div>
+            <div>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevaOrden">
+                    <i class="bi bi-plus-circle me-1"></i> Nueva Orden
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabla de órdenes -->
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col" class="ps-3">ID</th>
+                                <th scope="col">Código</th>
+                                <th scope="col">Cliente</th>
+                                <th scope="col">Descripción</th>
+                                <th scope="col" class="text-center">Fecha de inicio</th>
+                                <th scope="col" class="text-center">Estado</th>
+                                <th scope="col" class="text-end pe-3">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="ot : ${ordenes}">
+                                <td class="ps-3 text-muted" th:text="${ot.id}">1</td>
+                                <td class="fw-bold text-secondary text-nowrap" th:text="${ot.codigo}">OT-2026-001</td>
+                                <td><span class="fw-semibold" th:text="${ot.cliente}">Cliente</span></td>
+                                <td class="text-muted" th:text="${ot.descripcion} ?: '—'">Descripción</td>
+                                <td class="text-center text-nowrap" th:text="${ot.fechaInicio != null} ? ${#temporals.format(ot.fechaInicio, 'dd/MM/yyyy')} : '—'">01/12/2026</td>
+                                <td class="text-center">
+                                    <span th:if="${ot.estado.name() == 'PENDIENTE'}" class="badge bg-secondary">Pendiente</span>
+                                    <span th:if="${ot.estado.name() == 'EN_PROCESO'}" class="badge bg-warning text-dark">En proceso</span>
+                                    <span th:if="${ot.estado.name() == 'TERMINADA'}" class="badge bg-success">Terminada</span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-outline-primary"
+                                                title="Editar"
+                                                th:data-id="${ot.id}"
+                                                th:data-codigo="${ot.codigo}"
+                                                th:data-cliente="${ot.cliente}"
+                                                th:data-descripcion="${ot.descripcion}"
+                                                th:data-fecha="${ot.fechaInicio}"
+                                                th:data-estado="${ot.estado.name()}"
+                                                onclick="abrirModalEdicion(this)">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button th:unless="${ot.estado.name() == 'TERMINADA'}" type="button" class="btn btn-outline-success"
+                                                title="Cerrar orden"
+                                                th:data-id="${ot.id}"
+                                                th:data-codigo="${ot.codigo}"
+                                                onclick="abrirModalCierre(this)">
+                                            <i class="bi bi-check2-square"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(ordenes)}">
+                                <td colspan="7" class="text-center py-4 text-muted">
+                                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                                    No se encontraron órdenes de trabajo registradas en la base de datos.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-top-0 py-3">
+                <small class="text-muted">
+                    Total de registros en MySQL: <strong th:text="${#lists.size(ordenes)}">0</strong> órdenes
+                </small>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+    <!-- Fondo del modal cuando se reabre por errores de validación -->
+    <div th:if="${hayErrores}" class="modal-backdrop show"></div>
+
+    <!-- MODAL 1: Registrar Nueva Orden / Editar cuando hay errores -->
+    <div class="modal fade" id="modalNuevaOrden" tabindex="-1" aria-labelledby="modalNuevaOrdenLabel" aria-hidden="true"
+         th:classappend="${hayErrores != null and hayErrores} ? 'show d-block' : ''">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/ordenes/guardar}" th:object="${nuevaOrden}" method="post">
+                    <input type="hidden" th:field="*{id}" />
+                    <div th:class="${modoEdicion} ? 'modal-header bg-dark text-white' : 'modal-header bg-primary text-white'">
+                        <h5 class="modal-title" id="modalNuevaOrdenLabel">
+                            <i class="bi" th:classappend="${modoEdicion} ? 'bi-pencil-square' : 'bi-plus-square'"></i>
+                            <span th:text="${modoEdicion} ? 'Modificar Orden' : 'Registrar Nueva Orden'">Registrar Nueva Orden</span>
+                        </h5>
+                        <a th:href="@{/ordenes}" class="btn-close btn-close-white" aria-label="Close"></a>
+                    </div>
+                    <div class="modal-body row g-3">
+                        <div class="col-md-6">
+                            <label for="codigo" class="form-label">Código <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" th:field="*{codigo}" th:classappend="${#fields.hasErrors('codigo')} ? 'is-invalid' : ''" placeholder="Ej: OT-2026-004">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('codigo')}" th:errors="*{codigo}">Error de código</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="estado" class="form-label">Estado <span class="text-danger">*</span></label>
+                            <select class="form-select" th:field="*{estado}" th:classappend="${#fields.hasErrors('estado')} ? 'is-invalid' : ''">
+                                <option th:each="e : ${estados}" th:value="${e}" th:text="${e.etiqueta}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('estado')}" th:errors="*{estado}">Error de estado</div>
+                        </div>
+                        <div class="col-12">
+                            <label for="cliente" class="form-label">Cliente <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" th:field="*{cliente}" th:classappend="${#fields.hasErrors('cliente')} ? 'is-invalid' : ''" placeholder="Ej: Inmobiliaria Los Sauces SAC">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('cliente')}" th:errors="*{cliente}">Error de cliente</div>
+                        </div>
+                        <div class="col-12">
+                            <label for="descripcion" class="form-label">Descripción</label>
+                            <input type="text" class="form-control" th:field="*{descripcion}" th:classappend="${#fields.hasErrors('descripcion')} ? 'is-invalid' : ''" maxlength="255" placeholder="Ej: Cocina en L con 6 módulos altos">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}">Error de descripción</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="fechaInicio" class="form-label">Fecha de inicio <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" th:field="*{fechaInicio}" th:classappend="${#fields.hasErrors('fechaInicio')} ? 'is-invalid' : ''">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('fechaInicio')}" th:errors="*{fechaInicio}">Error de fecha</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <a th:href="@{/ordenes}" class="btn btn-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save me-1"></i>
+                            <span th:text="${modoEdicion} ? 'Actualizar Cambios' : 'Guardar Orden'">Guardar Orden</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Editar Orden -->
+    <div class="modal fade" id="modalEditarOrden" tabindex="-1" aria-labelledby="modalEditarOrdenLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/ordenes/guardar}" method="post">
+                    <!-- Campo oculto con ID para actualización -->
+                    <input type="hidden" id="editId" name="id">
+
+                    <div class="modal-header bg-dark text-white">
+                        <h5 class="modal-title" id="modalEditarOrdenLabel">
+                            <i class="bi bi-pencil-square me-1"></i> Modificar Orden
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body row g-3">
+                        <div class="col-md-6">
+                            <label for="editCodigo" class="form-label">Código <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editCodigo" name="codigo" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editEstado" class="form-label">Estado <span class="text-danger">*</span></label>
+                            <select class="form-select" id="editEstado" name="estado" required>
+                                <option th:each="e : ${estados}" th:value="${e}" th:text="${e.etiqueta}"></option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="editCliente" class="form-label">Cliente <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editCliente" name="cliente" required>
+                        </div>
+                        <div class="col-12">
+                            <label for="editDescripcion" class="form-label">Descripción</label>
+                            <input type="text" class="form-control" id="editDescripcion" name="descripcion" maxlength="255">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editFecha" class="form-label">Fecha de inicio <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="editFecha" name="fechaInicio" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-arrow-repeat me-1"></i> Actualizar Cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Confirmación de Cierre -->
+    <div class="modal fade" id="modalCerrarOrden" tabindex="-1" aria-labelledby="modalCerrarOrdenLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/ordenes/cerrar}" method="post">
+                    <input type="hidden" id="cerrarId" name="id">
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title" id="modalCerrarOrdenLabel">
+                            <i class="bi bi-check2-square me-1"></i> Cerrar Orden de Trabajo
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-1">¿Confirma que la siguiente orden ya terminó?</p>
+                        <p class="fw-bold text-success fs-5 mb-0" id="cerrarCodigo">OT-2026-001</p>
+                        <small class="text-muted d-block mt-2">Una orden terminada ya no acepta salidas de material ni retazos. Su historial se conserva.</small>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check2-circle me-1"></i> Cerrar Orden
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de control para los modales -->
+    <script>
+        function abrirModalEdicion(button) {
+            document.getElementById('editId').value = button.getAttribute('data-id');
+            document.getElementById('editCodigo').value = button.getAttribute('data-codigo');
+            document.getElementById('editCliente').value = button.getAttribute('data-cliente');
+            document.getElementById('editDescripcion').value = button.getAttribute('data-descripcion') || '';
+            document.getElementById('editFecha').value = button.getAttribute('data-fecha') || '';
+            document.getElementById('editEstado').value = button.getAttribute('data-estado');
+
+            var modal = new bootstrap.Modal(document.getElementById('modalEditarOrden'));
+            modal.show();
+        }
+
+        function abrirModalCierre(button) {
+            document.getElementById('cerrarId').value = button.getAttribute('data-id');
+            document.getElementById('cerrarCodigo').textContent = button.getAttribute('data-codigo');
+
+            var modal = new bootstrap.Modal(document.getElementById('modalCerrarOrden'));
+            modal.show();
+        }
+    </script>
+
+</body>
+</html>

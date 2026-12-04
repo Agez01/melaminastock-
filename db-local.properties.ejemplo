@@ -1,0 +1,4 @@
+# Copia este archivo como db-local.properties (en la raíz del proyecto) solo si tu MySQL
+# no usa el usuario root sin contraseña de XAMPP. db-local.properties está en .gitignore.
+spring.datasource.username=root
+spring.datasource.password=CAMBIAR

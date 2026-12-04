@@ -1,0 +1,19 @@
+<!doctype html><html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Usuarios')}"></head>
+<body data-section="usuarios"><header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container my-4"><h1 class="page-title mb-4">Usuarios del almacén</h1>
+<p class="alert alert-success" th:if="${exito}" th:text="${exito}"></p><p class="alert alert-danger" th:if="${errorUsuario}" th:text="${errorUsuario}"></p>
+<h2 class="h4">Crear cuenta</h2><form th:action="@{/usuarios/guardar}" method="post" class="card p-3 mb-4">
+<input type="hidden" name="nueva" value="true"><input type="hidden" name="activa" value="true">
+<div class="row g-3 align-items-end"><label class="col-md-3">Usuario<input class="form-control" name="nombre" required pattern="[a-zA-Z0-9._\-]{3,50}" title="De 3 a 50 letras, números, puntos, guiones o guiones bajos"></label>
+<label class="col-md-3">Contraseña inicial<input class="form-control" type="password" name="clave" autocomplete="new-password" minlength="8" required></label>
+<label class="col-md-3">Rol<select class="form-select" name="rol"><option value="TALLER">Taller</option><option value="ALMACEN">Almacén</option><option value="ADMIN">Administrador</option></select></label><div class="col-md-3"><button class="btn btn-primary">Crear cuenta</button></div></div></form>
+<h2 class="h4">Cuentas registradas</h2>
+<details class="card mb-2 p-3" th:each="c : ${cuentas}">
+<summary><strong th:text="${c.nombre}"></strong> · <span th:text="${c.rol}"></span> · <span th:text="${c.activa ? 'Activa' : 'Desactivada'}"></span></summary>
+<form th:action="@{/usuarios/guardar}" method="post" class="mt-3"><input type="hidden" name="nombre" th:value="${c.nombre}">
+<div class="row g-3 align-items-end"><label class="col-md-3">Rol<select name="rol" class="form-select"><option th:each="r : ${ {'ADMIN','ALMACEN','TALLER'} }" th:value="${r}" th:text="${r}" th:selected="${r == c.rol}"></option></select></label>
+<label class="col-md-4">Nueva contraseña (opcional)<input class="form-control" name="clave" autocomplete="new-password" type="password" minlength="8"></label>
+<label class="col-md-2"><input type="checkbox" name="activa" value="true" th:checked="${c.activa}"> Activa</label>
+<div class="col-md-3"><button class="btn btn-primary">Guardar cambios</button></div></div></form></details></main>
+<footer th:replace="~{fragments/layout :: footer}"></footer></body></html>

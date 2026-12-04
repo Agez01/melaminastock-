@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gestión de Mermas y Retazos')}">
+    <title>Mermas - MelaminaStock</title>
+</head>
+<body data-section="mermas">
+
+    <!-- Barra de navegación -->
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+
+    <!-- Contenido principal -->
+    <main class="container my-4"><h1 class="page-title mb-4">Mermas y retazos</h1>
+
+        <!-- Alerta de éxito -->
+        <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${mensajeExito}">Operación completada exitosamente.</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span th:text="${mensajeError}">No se pudo completar la operación.</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div class="row g-4">
+            <!-- Formulario de Registro de Mermas / Retazos -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 sticky-top" style="top: 1rem;">
+                    <div class="card-header bg-dark text-white py-3">
+                        <h5 class="mb-0 fs-6 fw-bold">
+                            <i class="bi bi-scissors me-2 text-warning"></i>Registrar Retazo de Melamina
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/mermas/guardar}" method="post" class="row g-3">
+                            <div class="col-12">
+                                <label for="materialId" class="form-label">Tablero Utilizado <span class="text-danger">*</span></label>
+                                <select class="form-select" id="materialId" name="materialId" required>
+                                    <option value="" disabled selected>Seleccione el tablero cortado...</option>
+                                    <option th:each="tab : ${tableros}" th:value="${tab.id}"
+                                            th:text="${tab.codigo} + ' - ' + ${tab.nombre}">
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-12">
+                                <label for="ordenTrabajoId" class="form-label">Orden de Trabajo <span class="text-danger">*</span></label>
+                                <select class="form-select" id="ordenTrabajoId" name="ordenTrabajoId" required>
+                                    <option value="" disabled selected>Seleccione la orden origen...</option>
+                                    <option th:each="o : ${ordenes}" th:value="${o.id}"
+                                            th:text="${o.codigo} + ' - ' + ${o.cliente}">
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-6">
+                                <label for="largo" class="form-label">Largo (m) <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="0.05" max="3.00" class="form-control" id="largo" name="largo" required placeholder="Ej: 1.20">
+                            </div>
+
+                            <div class="col-6">
+                                <label for="ancho" class="form-label">Ancho (m) <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="0.05" max="3.00" class="form-control" id="ancho" name="ancho" required placeholder="Ej: 0.60">
+                            </div>
+
+                            <div class="col-12">
+                                <label class="form-label d-block">¿Es Reutilizable?</label>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="reutilizable" name="reutilizable" value="true" checked>
+                                    <label class="form-check-label fw-semibold" for="reutilizable">
+                                        Sí, disponible para otros proyectos
+                                    </label>
+                                </div>
+                                <small class="text-muted d-block mt-1">Marque si el retazo tiene medidas útiles para repisas, frentes o piezas secundarias.</small>
+                            </div>
+
+                            <div class="col-12 pt-2">
+                                <button type="submit" class="btn btn-warning w-100 fw-semibold text-dark">
+                                    <i class="bi bi-save me-1"></i> Guardar Retazo
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla de Retazos Disponibles -->
+            <div class="col-lg-8">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0 fw-bold text-dark">
+                                <i class="bi bi-grid-3x3-gap-fill text-primary me-2"></i>Retazos y Mermas en Almacén
+                            </h5>
+                            
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th scope="col" class="ps-3">ID</th>
+                                        <th scope="col">Tablero Origen</th>
+                                        <th scope="col">Orden Origen</th>
+                                        <th scope="col" class="text-center">Medidas (m)</th>
+                                        <th scope="col" class="text-center">Área (m²)</th>
+                                        <th scope="col" class="text-center">Estado</th>
+                                        <th scope="col" class="text-end pe-3">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="r : ${retazos}">
+                                        <td class="ps-3 fw-bold text-muted" th:text="'#' + ${r.id}">#1</td>
+                                        <td>
+                                            <strong th:text="${r.material.codigo}">TAB-01</strong><br>
+                                            <span class="small text-muted" th:text="${r.material.nombre}">Tablero Blanco</span>
+                                        </td>
+                                        <td>
+                                            <div th:if="${r.ordenTrabajo != null}">
+                                                <span class="badge bg-dark" th:text="${r.ordenTrabajo.codigo}">OT-001</span><br>
+                                                <small class="text-muted" th:text="${r.ordenTrabajo.cliente}">Cliente</small>
+                                            </div>
+                                            <span th:unless="${r.ordenTrabajo != null}" class="badge bg-light text-secondary border">Sin orden</span>
+                                        </td>
+                                        <td class="text-center font-monospace" th:text="${r.largo} + ' x ' + ${r.ancho} + ' m'">1.20 x 0.80 m</td>
+                                        <td class="text-center fw-bold text-primary" th:text="${r.calcularArea()} + ' m²'">0.96 m²</td>
+                                        <td class="text-center">
+                                            <span th:if="${r.reutilizable}" class="badge bg-success">
+                                                <i class="bi bi-check-circle me-1"></i> Reutilizable
+                                            </span>
+                                            <span th:unless="${r.reutilizable}" class="badge bg-secondary">
+                                                <i class="bi bi-trash me-1"></i> Desecho
+                                            </span>
+                                        </td>
+                                        <td class="text-end pe-3">
+                                            <form th:action="@{/mermas/eliminar}" method="post" class="d-inline"
+                                                  onsubmit="return confirm('¿Eliminar este retazo del almacén?');">
+                                                <input type="hidden" name="id" th:value="${r.id}">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar retazo">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${retazos.isEmpty()}">
+                                        <td colspan="7" class="text-center text-muted py-5">
+                                            <i class="bi bi-scissors fs-1 d-block mb-2 text-secondary"></i>
+                                            No se han registrado retazos de tableros hasta el momento.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white border-top text-muted small py-2 ps-3">
+                        Total de retazos registrados: <strong th:text="${retazos.size()}">0</strong>.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

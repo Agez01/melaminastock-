@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Alertas de Stock')}">
+    <title>Alertas - MelaminaStock</title>
+</head>
+<body data-section="alertas">
+
+    <!-- Barra de navegación -->
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+
+    <!-- Contenido principal -->
+    <main class="container my-4">
+
+        <!-- Encabezado de alertas -->
+        <div class="mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="page-title mb-2">
+                        Alertas de stock
+                    </h1>
+                    <p class="text-muted mb-0">Materiales y productos que han alcanzado o descendido de su nivel mínimo de seguridad.</p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <a th:href="@{/movimientos}" class="btn btn-success">
+                        <i class="bi bi-box-arrow-in-down me-1"></i> Registrar entrada
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Alertas -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold text-dark">
+                    <i class="bi bi-bell-fill text-danger me-2"></i>Materiales para reposición
+                </h5>
+                <span class="badge bg-danger rounded-pill px-3 py-2" th:text="${materialesBajoMinimo.size()} + ' materiales críticos'">
+                    0 materiales críticos
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col" class="ps-3">Código</th>
+                                <th scope="col">Material / Producto</th>
+                                <th scope="col">Tipo</th>
+                                <th scope="col">Unidad</th>
+                                <th scope="col" class="text-center">Stock Actual</th>
+                                <th scope="col" class="text-center">Stock Mínimo</th>
+                                <th scope="col" class="text-center">Déficit</th>
+                                <th scope="col" class="text-center">Acción Sugerida</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="m : ${materialesBajoMinimo}">
+                                <td class="ps-3 fw-bold text-danger" th:text="${m.codigo}">TAB-01</td>
+                                <td>
+                                    <strong th:text="${m.nombre}">Melamina Roble</strong>
+                                </td>
+                                <td>
+                                    <span th:if="${m.tipo.name() == 'MATERIA_PRIMA'}" class="badge bg-info text-dark">Materia Prima</span>
+                                    <span th:if="${m.tipo.name() == 'PRODUCTO_TERMINADO'}" class="badge bg-success">Producto Terminado</span>
+                                </td>
+                                <td th:text="${m.unidadMedida}">plancha</td>
+                                <td class="text-center fw-bold fs-6 text-danger" th:text="${m.stockActual}">0</td>
+                                <td class="text-center text-muted" th:text="${m.stockMinimo}">5</td>
+                                <td class="text-center">
+                                    <span class="badge bg-danger fs-6"
+                                          th:text="${m.calcularDeficit()} + ' ' + ${m.unidadMedida}">
+                                        -2
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <a th:href="@{/movimientos}" class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-cart-plus me-1"></i> Reponer
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${materialesBajoMinimo.isEmpty()}">
+                                <td colspan="8" class="text-center text-muted py-5">
+                                    <i class="bi bi-shield-check text-success fs-1 d-block mb-2"></i>
+                                    ¡Excelente! No hay materiales bajo el stock mínimo en este momento.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-top text-muted small py-2 ps-3">
+                Total de alertas activas: <strong th:text="${materialesBajoMinimo.size()}">0</strong>.
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

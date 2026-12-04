@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Resumen de almacén')}"></head>
+<body data-section="resumen">
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container stock-home">
+    <div class="stock-heading">
+        <h1>Resumen de almacén</h1>
+        <a class="btn btn-primary" th:href="@{/movimientos}">Registrar movimiento <span aria-hidden="true">↗</span></a>
+    </div>
+    <dl class="stock-totals">
+        <div><dt>Materiales en catálogo</dt><dd th:text="${totalMateriales}">0</dd></div>
+        <div><dt>En mínimo o por debajo</dt><dd class="warning-ink" th:text="${totalBajoMinimo}">0</dd></div>
+        <div><dt>Movimientos registrados</dt><dd th:text="${totalMovimientos}">0</dd></div>
+        <div><dt>Retazos disponibles</dt><dd th:text="${totalRetazos}">0</dd></div>
+    </dl>
+    <div class="stock-columns">
+        <section class="stock-panel">
+            <div class="stock-section"><h2>Materiales por reponer</h2><a th:href="@{/alertas}">Ver alertas <span aria-hidden="true">→</span></a></div>
+            <div class="table-responsive">
+                <table class="stock-ledger">
+                    <thead><tr><th scope="col">Material</th><th scope="col">Disponible</th><th scope="col">Mínimo</th></tr></thead>
+                    <tbody><tr th:each="m : ${alertas}">
+                        <td><span class="stock-code" th:text="${m.codigo}"></span><span th:text="${m.nombre}"></span></td>
+                        <td class="warning-ink"><b th:text="${m.stockActual}"></b> <small th:text="${m.unidadMedida}"></small></td>
+                        <td th:text="${m.stockMinimo}"></td>
+                    </tr><tr th:if="${alertas.isEmpty()}"><td colspan="3">Todos los materiales están por encima de su mínimo.</td></tr></tbody>
+                </table>
+            </div>
+            <a class="stock-bottom-link" th:href="@{/materiales}">Abrir catálogo de materiales →</a>
+        </section>
+        <section class="stock-panel activity">
+            <div class="stock-section"><h2>Últimos movimientos</h2></div>
+            <ul class="stock-feed">
+                <li th:each="mov : ${recientes}">
+                    <span class="stock-code" th:text="${#temporals.format(mov.fecha,'dd/MM · HH:mm')}"></span>
+                    <div><strong th:text="${mov.material.nombre}"></strong><span class="stock-change" th:text="|${mov.tipo.name() == 'ENTRADA' ? '+' : '−'}${mov.cantidad}|"></span></div>
+                    <small th:text="${mov.tipo.name() == 'ENTRADA' ? 'Entrada' : 'Salida · ' + (mov.ordenTrabajo != null ? mov.ordenTrabajo.codigo : 'Sin orden')}"></small>
+                </li>
+                <li th:if="${recientes.isEmpty()}">Aún no hay movimientos registrados.</li>
+            </ul>
+            <a class="stock-bottom-link" th:href="@{/movimientos}">Ver historial completo →</a>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body></html>

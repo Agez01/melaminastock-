@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Movimientos de Inventario')}">
+    <title>Movimientos - MelaminaStock</title>
+</head>
+<body data-section="movimientos">
+
+    <!-- Barra de navegación -->
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+
+    <!-- Contenido principal -->
+    <main class="container my-4">
+
+        <!-- Mensajes de alerta con RedirectAttributes -->
+        <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${mensajeExito}">Operación realizada con éxito.</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <strong th:text="${mensajeError}">Error en la operación.</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div th:if="${mensajeAdvertencia}" class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-circle-fill me-2"></i>
+            <strong th:text="${mensajeAdvertencia}">Atención: Alerta de stock mínimo.</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Encabezado y botones de acción -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h1 class="page-title">Movimientos de almacén</h1>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalEntrada">
+                    <i class="bi bi-box-arrow-in-down me-1"></i> Registrar Entrada
+                </button>
+                <button type="button" class="btn btn-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#modalSalida">
+                    <i class="bi bi-box-arrow-up-right me-1"></i> Registrar Salida
+                </button>
+            </div>
+        </div>
+
+        <!-- Historial en tabla dentro de .table-responsive -->
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 border-bottom">
+                <h5 class="mb-0 fw-semibold text-secondary">
+                    <i class="bi bi-clock-history me-2"></i>Historial de Operaciones
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col" class="ps-3">ID</th>
+                                <th scope="col">Fecha y Hora</th>
+                                <th scope="col">Tipo de Movimiento</th>
+                                <th scope="col">Material</th>
+                                <th scope="col" class="text-center">Cantidad</th>
+                                <th scope="col">Orden de Trabajo / Destino</th>
+                                <th scope="col">Responsable</th>
+                                <th scope="col">Observación</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="mov : ${movimientos}">
+                                <td class="ps-3 fw-bold text-muted" th:text="'#' + ${mov.id}">#1</td>
+                                <td th:text="${#temporals.format(mov.fecha, 'dd/MM/yyyy HH:mm')}">01/10/2026 10:30</td>
+                                <td>
+                                    <span th:if="${mov.tipo.name() == 'ENTRADA'}" class="badge bg-success">
+                                        <i class="bi bi-plus-circle me-1"></i> ENTRADA
+                                    </span>
+                                    <span th:if="${mov.tipo.name() == 'SALIDA'}" class="badge bg-warning text-dark">
+                                        <i class="bi bi-dash-circle me-1"></i> SALIDA
+                                    </span>
+                                </td>
+                                <td>
+                                    <strong th:text="${mov.material.codigo}">TAB-BLA-18</strong><br>
+                                    <span class="text-muted small" th:text="${mov.material.nombre}">Tablero Melamina Blanco</span>
+                                </td>
+                                <td class="text-center fw-bold fs-6">
+                                    <span th:if="${mov.tipo.name() == 'ENTRADA'}" class="text-success"
+                                          th:text="'+' + ${mov.cantidad} + ' ' + ${mov.material.unidadMedida}">+10 plancha</span>
+                                    <span th:if="${mov.tipo.name() == 'SALIDA'}" class="text-danger"
+                                          th:text="'-' + ${mov.cantidad} + ' ' + ${mov.material.unidadMedida}">-5 plancha</span>
+                                </td>
+                                <td>
+                                    <div th:if="${mov.ordenTrabajo != null}">
+                                        <span class="badge bg-dark" th:text="${mov.ordenTrabajo.codigo}">OT-001</span>
+                                        <span class="small text-muted ms-1" th:text="${mov.ordenTrabajo.cliente}">Cliente</span>
+                                    </div>
+                                    <div th:unless="${mov.ordenTrabajo != null}">
+                                        <span class="badge bg-light text-secondary border">Compra / Reabastecimiento</span>
+                                    </div>
+                                </td>
+                                <!-- Los registros anteriores a este campo no tienen responsable -->
+                                <td>
+                                    <span th:if="${mov.usuario != null}" class="fw-semibold" th:text="${mov.usuario}">almacen</span>
+                                    <span th:unless="${mov.usuario != null}" class="text-muted">—</span>
+                                </td>
+                                <td class="small text-muted" th:text="${mov.observacion} ?: '—'">Guía 001-2345</td>
+                            </tr>
+                            <tr th:if="${movimientos.isEmpty()}">
+                                <td colspan="8" class="text-center text-muted py-5">
+                                    <i class="bi bi-journal-x fs-1 d-block mb-2 text-secondary"></i>
+                                    No hay registros de movimientos en el sistema.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-top text-muted small py-2 ps-3">
+                Total de movimientos registrados: <strong th:text="${movimientos.size()}">0</strong>.
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL 1: Formulario de Entrada -->
+    <div class="modal fade" id="modalEntrada" tabindex="-1" aria-labelledby="modalEntradaLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/movimientos/entrada}" method="post">
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title" id="modalEntradaLabel">
+                            <i class="bi bi-box-arrow-in-down me-1"></i> Registrar Entrada de Stock
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body row g-3">
+                        <div class="col-12">
+                            <label for="materialEntrada" class="form-label">Seleccionar Material <span class="text-danger">*</span></label>
+                            <select class="form-select" id="materialEntrada" name="materialId" required>
+                                <option value="" disabled selected>Seleccione un material...</option>
+                                <option th:each="m : ${materiales}" th:value="${m.id}"
+                                        th:text="${m.codigo} + ' - ' + ${m.nombre} + ' (Stock actual: ' + ${m.stockActual} + ' ' + ${m.unidadMedida} + ')'">
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="cantidadEntrada" class="form-label">Cantidad a Ingresar <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="cantidadEntrada" name="cantidad" min="1" required placeholder="Ej: 10">
+                                <span class="input-group-text bg-light"><i class="bi bi-plus-lg"></i></span>
+                            </div>
+                            <small class="text-muted">Esta cantidad se sumará directamente al stock disponible del taller.</small>
+                        </div>
+                        <div class="col-12">
+                            <label for="observacionEntrada" class="form-label">Observación</label>
+                            <input type="text" class="form-control" id="observacionEntrada" name="observacion" maxlength="255"
+                                   placeholder="Ej: Proveedor Maderera Los Andes · Guía 001-2345">
+                            <small class="text-muted">Opcional. Se registra junto con su usuario como responsable.</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-lg me-1"></i> Confirmar Entrada
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Formulario de Salida -->
+    <div class="modal fade" id="modalSalida" tabindex="-1" aria-labelledby="modalSalidaLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/movimientos/salida}" method="post">
+                    <div class="modal-header bg-warning text-dark">
+                        <h5 class="modal-title fw-bold" id="modalSalidaLabel">
+                            <i class="bi bi-box-arrow-up-right me-1"></i> Registrar Salida de Stock
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body row g-3">
+                        <div class="col-12">
+                            <label for="materialSalida" class="form-label">Seleccionar Material <span class="text-danger">*</span></label>
+                            <select class="form-select" id="materialSalida" name="materialId" required>
+                                <option value="" disabled selected>Seleccione un material...</option>
+                                <option th:each="m : ${materiales}" th:value="${m.id}"
+                                        th:text="${m.codigo} + ' - ' + ${m.nombre} + ' (Disponible: ' + ${m.stockActual} + ' ' + ${m.unidadMedida} + ')'">
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="ordenTrabajoSalida" class="form-label">Orden de Trabajo Asignada <span class="text-danger">*</span></label>
+                            <select class="form-select" id="ordenTrabajoSalida" name="ordenTrabajoId" required>
+                                <option value="" disabled selected>Seleccione una orden de trabajo...</option>
+                                <option th:each="o : ${ordenes}" th:value="${o.id}"
+                                        th:text="${o.codigo} + ' - ' + ${o.cliente}">
+                                </option>
+                            </select>
+                            <small class="text-muted">Requerido para asociar la salida al cliente/proyecto correspondiente.</small>
+                        </div>
+                        <div class="col-12">
+                            <label for="cantidadSalida" class="form-label">Cantidad a Descontar <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="number" class="form-control" id="cantidadSalida" name="cantidad" min="1" required placeholder="Ej: 2">
+                                <span class="input-group-text bg-light"><i class="bi bi-dash-lg"></i></span>
+                            </div>
+                            <small class="text-danger">Si la cantidad supera el stock existente, la operación será rechazada.</small>
+                        </div>
+                        <div class="col-12">
+                            <label for="observacionSalida" class="form-label">Observación</label>
+                            <input type="text" class="form-control" id="observacionSalida" name="observacion" maxlength="255"
+                                   placeholder="Ej: Puertas altas de la cocina, módulos 3 y 4">
+                            <small class="text-muted">Opcional. Se registra junto con su usuario como responsable.</small>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-warning fw-semibold text-dark">
+                            <i class="bi bi-arrow-down-circle me-1"></i> Confirmar Salida
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

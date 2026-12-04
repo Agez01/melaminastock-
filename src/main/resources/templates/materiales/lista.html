@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gestión de Materiales')}">
+    <title>Materiales - MelaminaStock</title>
+</head>
+<body data-section="materiales">
+
+    <!-- Barra de navegación -->
+    <header th:replace="~{fragments/layout :: navbar}"></header>
+
+    <!-- Contenedor principal -->
+    <main class="container my-4">
+
+        <!-- Mensajes de feedback -->
+        <div th:if="${mensajeExito}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${mensajeExito}">Operación realizada con éxito.</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div th:if="${mensajeError}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <span th:text="${mensajeError}">Ocurrió un error.</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Alerta de validaciones -->
+        <div th:if="${hayErrores}" class="alert alert-danger shadow-sm alert-dismissible fade show" role="alert">
+            <i class="bi bi-x-circle-fill me-2"></i>
+            <strong>Error de validación:</strong> Por favor revise los campos señalados en rojo en el formulario.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- Encabezado y botón para nuevo material -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+            <div>
+                <h1 class="page-title">Catálogo de materiales</h1>
+            </div>
+            <div>
+                <button th:if="${gestionaAlmacen}" type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoMaterial">
+                    <i class="bi bi-plus-circle me-1"></i> Nuevo Material
+                </button>
+            </div>
+        </div>
+
+        <!-- Barra de búsqueda con filtro en el servidor -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+                <form th:action="@{/materiales}" method="get" class="row g-2 align-items-center">
+                    <div class="col-md-9 col-lg-10">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text" name="q" class="form-control" th:value="${q}"
+                                   placeholder="Buscar material por nombre o código..." />
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-lg-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-dark w-100">
+                            <i class="bi bi-funnel me-1"></i> Filtrar
+                        </button>
+                        <a th:if="${q != null and !#strings.isEmpty(q)}" th:href="@{/materiales}" class="btn btn-outline-secondary" title="Limpiar búsqueda">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tabla de materiales -->
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col" class="ps-3">ID</th>
+                                <th scope="col">Código</th>
+                                <th scope="col">Nombre del Material</th>
+                                <th scope="col">Tipo</th>
+                                <th scope="col">Unidad</th>
+                                <th scope="col" class="text-center">Stock Actual</th>
+                                <th scope="col" class="text-center">Stock Mínimo</th>
+                                <th scope="col" class="text-center">Estado</th>
+                                <th th:if="${gestionaAlmacen}" scope="col" class="text-end pe-3">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="mat : ${materiales}">
+                                <td class="ps-3 text-muted" th:text="${mat.id}">1</td>
+                                <td class="fw-bold text-secondary" th:text="${mat.codigo}">COD-01</td>
+                                <td>
+                                    <span class="fw-semibold" th:text="${mat.nombre}">Nombre</span>
+                                </td>
+                                <td>
+                                    <span th:if="${mat.tipo.name() == 'MATERIA_PRIMA'}" class="badge bg-info text-dark">Materia Prima</span>
+                                    <span th:if="${mat.tipo.name() == 'PRODUCTO_TERMINADO'}" class="badge bg-success">Producto Terminado</span>
+                                </td>
+                                <td th:text="${mat.unidadMedida}">unidad</td>
+                                <td class="text-center fw-bold" th:classappend="${mat.estaBajoMinimo()} ? 'text-danger' : 'text-dark'" th:text="${mat.stockActual}">0</td>
+                                <td class="text-center text-muted" th:text="${mat.stockMinimo}">0</td>
+                                <td class="text-center">
+                                    <span th:if="${mat.estaBajoMinimo()}" class="badge bg-danger">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Bajo Mínimo
+                                    </span>
+                                    <span th:unless="${mat.estaBajoMinimo()}" class="badge bg-secondary">
+                                        Óptimo
+                                    </span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div th:if="${gestionaAlmacen}" class="btn-group btn-group-sm" role="group">
+                                        <button type="button" class="btn btn-outline-primary"
+                                                title="Editar"
+                                                th:data-id="${mat.id}"
+                                                th:data-codigo="${mat.codigo}"
+                                                th:data-nombre="${mat.nombre}"
+                                                th:data-tipo="${mat.tipo.name()}"
+                                                th:data-unidad="${mat.unidadMedida}"
+                                                th:data-stock="${mat.stockActual}"
+                                                th:data-minimo="${mat.stockMinimo}"
+                                                onclick="abrirModalEdicion(this)">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger"
+                                                title="Eliminar"
+                                                th:data-id="${mat.id}"
+                                                th:data-nombre="${mat.nombre}"
+                                                onclick="abrirModalEliminacion(this)">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(materiales)}">
+                                <td colspan="9" class="text-center py-4 text-muted">
+                                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                                    No se encontraron materiales registrados en la base de datos.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-top-0 py-3">
+                <small class="text-muted">
+                    Total de registros en MySQL: <strong th:text="${#lists.size(materiales)}">0</strong> materiales
+                </small>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+    <!-- Fondo del modal cuando se reabre por errores de validación -->
+    <div th:if="${hayErrores}" class="modal-backdrop show"></div>
+
+    <!-- MODAL 1: Registrar Nuevo Material / Editar cuando hay errores -->
+    <div class="modal fade" id="modalNuevoMaterial" tabindex="-1" aria-labelledby="modalNuevoMaterialLabel" aria-hidden="true"
+         th:classappend="${hayErrores != null and hayErrores} ? 'show d-block' : ''">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/materiales/guardar}" th:object="${nuevoMaterial}" method="post">
+                    <input type="hidden" th:field="*{id}" />
+                    <div th:class="${modoEdicion} ? 'modal-header bg-dark text-white' : 'modal-header bg-primary text-white'">
+                        <h5 class="modal-title" id="modalNuevoMaterialLabel">
+                            <i class="bi" th:classappend="${modoEdicion} ? 'bi-pencil-square' : 'bi-plus-square'"></i>
+                            <span th:text="${modoEdicion} ? 'Modificar Material' : 'Registrar Nuevo Material'">Registrar Nuevo Material</span>
+                        </h5>
+                        <a th:href="@{/materiales}" class="btn-close btn-close-white" aria-label="Close"></a>
+                    </div>
+                    <div class="modal-body row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Código <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" th:field="*{codigo}" th:classappend="${#fields.hasErrors('codigo')} ? 'is-invalid' : ''" placeholder="Ej: TAB-BLA-18">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('codigo')}" th:errors="*{codigo}">Error de código</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tipo <span class="text-danger">*</span></label>
+                            <select class="form-select" th:field="*{tipo}" th:classappend="${#fields.hasErrors('tipo')} ? 'is-invalid' : ''">
+                                <option value="" disabled selected>Seleccione...</option>
+                                <option th:each="t : ${tipos}" th:value="${t}" th:text="${t}"></option>
+                            </select>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('tipo')}" th:errors="*{tipo}">Error de tipo</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Nombre / Descripción <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" th:field="*{nombre}" th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid' : ''" placeholder="Ej: Tablero Melamina Blanco 18mm">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}">Error de nombre</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Unidad Medida <span class="text-danger">*</span></label>
+                            <select class="form-select" th:field="*{unidadMedida}">
+                                <option value="plancha">plancha</option>
+                                <option value="metro">metro</option>
+                                <option value="par">par</option>
+                                <option value="caja">caja</option>
+                                <option value="unidad">unidad</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Stock Actual <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" th:field="*{stockActual}"
+                                   th:classappend="${#fields.hasErrors('stockActual')} ? 'is-invalid' : ''"
+                                   th:readonly="${modoEdicion}" min="0">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('stockActual')}" th:errors="*{stockActual}">Error en stock actual</div>
+                            <small th:if="${modoEdicion}" class="text-muted">El stock se modifica únicamente desde Movimientos.</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Stock Mínimo <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" th:field="*{stockMinimo}" th:classappend="${#fields.hasErrors('stockMinimo')} ? 'is-invalid' : ''" min="0">
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('stockMinimo')}" th:errors="*{stockMinimo}">Error en stock mínimo</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <a th:href="@{/materiales}" class="btn btn-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save me-1"></i>
+                            <span th:text="${modoEdicion} ? 'Actualizar Cambios' : 'Guardar Material'">Guardar Material</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Editar Material -->
+    <div class="modal fade" id="modalEditarMaterial" tabindex="-1" aria-labelledby="modalEditarMaterialLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/materiales/guardar}" method="post">
+                    <!-- Campo oculto con ID para actualización -->
+                    <input type="hidden" id="editId" name="id">
+
+                    <div class="modal-header bg-dark text-white">
+                        <h5 class="modal-title" id="modalEditarMaterialLabel">
+                            <i class="bi bi-pencil-square me-1"></i> Modificar Material
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body row g-3">
+                        <div class="col-md-6">
+                            <label for="editCodigo" class="form-label">Código <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editCodigo" name="codigo" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="editTipo" class="form-label">Tipo <span class="text-danger">*</span></label>
+                            <select class="form-select" id="editTipo" name="tipo" required>
+                                <option th:each="t : ${tipos}" th:value="${t}" th:text="${t}"></option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label for="editNombre" class="form-label">Nombre / Descripción <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="editNombre" name="nombre" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="editUnidad" class="form-label">Unidad Medida <span class="text-danger">*</span></label>
+                            <select class="form-select" id="editUnidad" name="unidadMedida" required>
+                                <option value="plancha">plancha</option>
+                                <option value="metro">metro</option>
+                                <option value="par">par</option>
+                                <option value="caja">caja</option>
+                                <option value="unidad">unidad</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="editStock" class="form-label">Stock Actual</label>
+                            <input type="number" class="form-control" id="editStock" name="stockActual" min="0" readonly>
+                            <small class="text-muted">Se modifica desde Movimientos.</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="editMinimo" class="form-label">Stock Mínimo <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="editMinimo" name="stockMinimo" min="0" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-arrow-repeat me-1"></i> Actualizar Cambios
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: Confirmación de Eliminación -->
+    <div class="modal fade" id="modalEliminarMaterial" tabindex="-1" aria-labelledby="modalEliminarMaterialLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form th:action="@{/materiales/eliminar}" method="post">
+                    <input type="hidden" id="eliminarId" name="id">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title" id="modalEliminarMaterialLabel">
+                            <i class="bi bi-trash3 me-1"></i> Confirmar Eliminación
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-1">¿Está seguro de que desea eliminar el siguiente material del inventario?</p>
+                        <p class="fw-bold text-danger fs-5 mb-0" id="eliminarNombre">Nombre del Material</p>
+                        <small class="text-muted d-block mt-2">Si tiene movimientos o retazos, se conservarán junto con su historial.</small>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="bi bi-trash-fill me-1"></i> Eliminar Registro
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de control para los modales -->
+    <script>
+        function abrirModalEdicion(button) {
+            document.getElementById('editId').value = button.getAttribute('data-id');
+            document.getElementById('editCodigo').value = button.getAttribute('data-codigo');
+            document.getElementById('editNombre').value = button.getAttribute('data-nombre');
+            document.getElementById('editTipo').value = button.getAttribute('data-tipo');
+            document.getElementById('editUnidad').value = button.getAttribute('data-unidad');
+            document.getElementById('editStock').value = button.getAttribute('data-stock');
+            document.getElementById('editMinimo').value = button.getAttribute('data-minimo');
+            
+            var modal = new bootstrap.Modal(document.getElementById('modalEditarMaterial'));
+            modal.show();
+        }
+
+        function abrirModalEliminacion(button) {
+            document.getElementById('eliminarId').value = button.getAttribute('data-id');
+            document.getElementById('eliminarNombre').textContent = button.getAttribute('data-nombre');
+            
+            var modal = new bootstrap.Modal(document.getElementById('modalEliminarMaterial'));
+            modal.show();
+        }
+    </script>
+
+</body>
+</html>

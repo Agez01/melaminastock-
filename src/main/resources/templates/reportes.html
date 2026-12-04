@@ -1,0 +1,17 @@
+<!doctype html><html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reporte de movimientos')}"></head>
+<body data-section="reportes"><header th:replace="~{fragments/layout :: navbar}"></header>
+<main class="container my-4">
+<h1 class="page-title mb-4">Reporte de movimientos</h1>
+<form th:action="@{/reportes}" method="get" class="card p-3 mb-4"><div class="row g-3 align-items-end">
+<label class="col-sm-3">Desde<input type="date" class="form-control" name="desde" th:value="${desde}"></label>
+<label class="col-sm-3">Hasta<input type="date" class="form-control" name="hasta" th:value="${hasta}"></label>
+<label class="col-sm-3">Material<select class="form-select" name="materialId"><option value="">Todos</option><option th:each="m : ${materiales}" th:value="${m.id}" th:selected="${m.id == materialId}" th:text="|${m.codigo} · ${m.nombre}|"></option></select></label>
+<label class="col-sm-3">Movimiento<select class="form-select" name="tipo"><option value="">Todos</option><option th:each="t : ${T(com.proyectomobiliario.melaminastock.model.TipoMovimiento).values()}" th:selected="${t == tipo}" th:value="${t}" th:text="${t}"></option></select></label>
+<div><button class="btn btn-primary">Aplicar filtros</button> <a th:href="@{/reportes}" class="btn btn-outline-secondary">Limpiar</a></div></div></form>
+<p th:if="${errorFiltro}" class="alert alert-danger" th:text="${errorFiltro}"></p>
+<div class="d-flex flex-wrap gap-4 mb-3"><div><strong>Entradas</strong> <span th:if="${entradas.empty}">0</span><span class="me-2" th:each="v : ${entradas}" th:text="|${v.value} ${v.key}|"></span></div>
+<div><strong>Salidas</strong> <span th:if="${salidas.empty}">0</span><span class="me-2" th:each="v : ${salidas}" th:text="|${v.value} ${v.key}|"></span></div></div>
+<div class="table-responsive"><table class="table"><thead><tr><th>ID</th><th>Fecha</th><th>Movimiento</th><th>Material</th><th>Cantidad</th><th>Stock actual</th><th>Orden</th><th>Responsable</th><th>Observación</th></tr></thead><tbody>
+<tr th:each="v : ${filas}"><td th:text="${v.id}"></td><td th:text="${#temporals.format(v.fecha,'dd/MM/yyyy HH:mm')}"></td><td th:text="${v.tipo}"></td><td th:text="|${v.material.codigo} · ${v.material.nombre}|"></td><td th:text="|${v.cantidad} ${v.material.unidadMedida}|"></td><td th:text="|${v.material.stockActual} ${v.material.unidadMedida}|"></td><td th:text="${v.ordenTrabajo?.codigo ?: '—'}"></td><td th:text="${v.usuario ?: '—'}"></td><td th:text="${v.observacion ?: '—'}"></td></tr>
+<tr th:if="${filas.empty}"><td colspan="9">Sin movimientos para estos filtros.</td></tr></tbody></table></div></main><footer th:replace="~{fragments/layout :: footer}"></footer></body></html>
